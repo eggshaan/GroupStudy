@@ -1,0 +1,79 @@
+// prisma/schema.prisma
+
+datasource db {
+  provider = "sqlite"
+  // No `url` here for Prisma 7 – that's in prisma.config.ts
+}
+
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "binary"
+}
+
+model User {
+  id           String      @id @default(cuid())
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  level        String      // "highschool" or "college"
+  username     String      @unique
+  email        String?     @unique
+  passwordHash String?     // we'll fill this in when we add real auth
+  schoolName   String?     // college name (null for HS if you want)
+
+  // OPTIONAL so we don't break older rows
+  firstName    String?
+  lastName     String?
+
+  groups        GroupMember[]
+  createdGroups StudyGroup[] @relation("CreatedGroups")
+
+  // 🔹 messages this user has sent
+  messages      Message[]    @relation("UserMessages")
+}
+
+model StudyGroup {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  name        String
+  description String?
+  subject     String
+  days        String?   // e.g. "Mon,Thu"
+  time        String?   // simple time string for now
+  location    String?
+
+  creator   User   @relation("CreatedGroups", fields: [creatorId], references: [id])
+  creatorId String
+
+  members   GroupMember[]
+
+  // 🔹 messages in this group
+  messages  Message[] @relation("GroupMessages")
+}
+
+model GroupMember {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  user    User       @relation(fields: [userId], references: [id])
+  userId  String
+
+  group   StudyGroup @relation(fields: [groupId], references: [id])
+  groupId String
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  content   String
+
+  // 🔹 belongs to a StudyGroup
+  group     StudyGroup @relation("GroupMessages", fields: [groupId], references: [id])
+  groupId   String
+
+  // 🔹 sent by a User
+  sender    User       @relation("UserMessages", fields: [senderId], references: [id])
+  senderId  String
+}

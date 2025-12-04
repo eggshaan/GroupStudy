@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+/* Tell Tailwind that `dark:` utilities should respond to a `.dark` class */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Your custom theme tokens */
+@theme {
+  --font-display: Georgia, "Times New Roman", serif;
+}
