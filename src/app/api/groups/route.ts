@@ -1,35 +1,8 @@
 // src/app/api/groups/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import type { User, StudyGroup, GroupMember } from "@prisma/client";
-
-type GroupWithRelations = StudyGroup & {
-  creator: User;
-  members: (GroupMember & { user: User })[];
-};
-
-function serializeGroup(group: GroupWithRelations) {
-  return {
-    id: group.id,
-    name: group.name,
-    description: group.description,
-    subject: group.subject,
-    days: group.days,
-    time: group.time,
-    location: group.location,
-    creator: {
-      id: group.creator.id,
-      username: group.creator.username,
-      schoolName: group.creator.schoolName,
-    },
-    members: group.members.map((m) => ({
-      id: m.id,
-      userId: m.userId,
-      groupId: m.groupId,
-      username: m.user.username,
-    })),
-  };
-}
+import type { User } from "@prisma/client";
+import { type GroupWithRelations, serializeGroup } from "@/lib/groups";
 
 /**
  * GET /api/groups
