@@ -90,6 +90,10 @@ const FULL_DAY_NAMES = [
     "Sunday",
 ];
 
+const DAY_INDEX_MAP: Record<string, number> = Object.fromEntries(
+    DAY_LABELS.map((label, idx) => [label, idx])
+);
+
 function GroupIcon({ type }: { type: GroupIconType | SubjectChoice }) {
     const base = "text-orange-500 dark:text-orange-300";
     switch (type) {
@@ -395,19 +399,26 @@ export default function DashboardPage() {
     const upcomingByDay = useMemo(() => {
         const by: Record<number, UpcomingMeeting[]> = {};
 
-        joinedGroups.forEach((group) => {
+        for (const group of joinedGroups) {
             const { start, end } = parseTimeRange(group.time);
-            if (start == null) return;
+            if (start == null) continue;
 
-            const daysStr = group.days || "";
-            const tokens = daysStr
-                .split(",")
-                .map((d) => d.trim())
-                .filter(Boolean);
+            const daysStr = group.days;
+            if (!daysStr) continue;
 
-            tokens.forEach((token) => {
-                const idx = DAY_LABELS.indexOf(token);
-                if (idx === -1) return;
+            let startIdx = 0;
+            const len = daysStr.length;
+            while (startIdx < len) {
+                let endIdx = daysStr.indexOf(",", startIdx);
+                if (endIdx === -1) endIdx = len;
+
+                const token = daysStr.substring(startIdx, endIdx).trim();
+                startIdx = endIdx + 1;
+
+                if (!token) continue;
+
+                const idx = DAY_INDEX_MAP[token];
+                if (idx === undefined) continue;
 
                 const meeting: UpcomingMeeting = {
                     groupId: group.id,
@@ -422,13 +433,13 @@ export default function DashboardPage() {
 
                 if (!by[idx]) by[idx] = [];
                 by[idx].push(meeting);
-            });
-        });
+            }
+        }
 
-        Object.keys(by).forEach((key) => {
+        for (const key in by) {
             const idx = Number(key);
             by[idx].sort((a, b) => a.startTimeMinutes - b.startTimeMinutes);
-        });
+        }
 
         return by;
     }, [joinedGroups]);
