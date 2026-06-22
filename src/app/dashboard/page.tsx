@@ -875,6 +875,7 @@ export default function DashboardPage() {
                 body: JSON.stringify({
                     groupId: selectedGroup.id,
                     memberId: member.id,
+                    requesterUsername: userName,
                 }),
             });
 

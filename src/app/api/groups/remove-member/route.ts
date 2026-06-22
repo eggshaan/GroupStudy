@@ -13,15 +13,27 @@ export async function POST(req: Request) {
       );
     }
 
-    const { groupId, memberId } = body as {
+    const { groupId, memberId, requesterUsername } = body as {
       groupId?: string;
       memberId?: string;
+      requesterUsername?: string;
     };
 
-    if (!groupId || !memberId) {
+    if (!groupId || !memberId || !requesterUsername) {
       return NextResponse.json(
-        { error: "Missing groupId or memberId." },
+        { error: "Missing groupId, memberId, or requesterUsername." },
         { status: 400 }
+      );
+    }
+
+    const requester = await prisma.user.findUnique({
+      where: { username: requesterUsername },
+    });
+
+    if (!requester) {
+      return NextResponse.json(
+        { error: "Requester not found." },
+        { status: 404 }
       );
     }
 
@@ -30,12 +42,25 @@ export async function POST(req: Request) {
         id: memberId,
         groupId,
       },
+      include: {
+        group: true,
+      },
     });
 
     if (!membership) {
       return NextResponse.json(
         { error: "Membership not found." },
         { status: 404 }
+      );
+    }
+
+    const isSelf = membership.userId === requester.id;
+    const isCreator = membership.group.creatorId === requester.id;
+
+    if (!isSelf && !isCreator) {
+      return NextResponse.json(
+        { error: "Forbidden: Not authorized to remove this member." },
+        { status: 403 }
       );
     }
 
