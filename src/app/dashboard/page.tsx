@@ -313,7 +313,7 @@ export default function DashboardPage() {
                         isCreator:
                             !!g.creator &&
                             (g.creator.username === storedName ||
-                                (apiUserData && g.creator.id === apiUserData.id)),
+                                (!!apiUserData && g.creator.id === apiUserData.id)),
                         isJoined: joinedIds.has(g.id),
                         days: g.days,
                         time: g.time,
@@ -399,30 +399,39 @@ export default function DashboardPage() {
             const { start, end } = parseTimeRange(group.time);
             if (start == null) return;
 
-            const daysStr = group.days || "";
-            const tokens = daysStr
-                .split(",")
-                .map((d) => d.trim())
-                .filter(Boolean);
+            const daysStr = group.days;
+            if (daysStr) {
+                let startIdx = 0;
+                const len = daysStr.length;
 
-            tokens.forEach((token) => {
-                const idx = DAY_LABELS.indexOf(token);
-                if (idx === -1) return;
+                while (startIdx < len) {
+                    let endIdx = daysStr.indexOf(",", startIdx);
+                    if (endIdx === -1) {
+                        endIdx = len;
+                    }
 
-                const meeting: UpcomingMeeting = {
-                    groupId: group.id,
-                    groupName: group.course,
-                    hostName: group.hostName,
-                    location: group.location,
-                    weekdayIndex: idx,
-                    weekdayLabel: FULL_DAY_NAMES[idx],
-                    startTimeMinutes: start,
-                    endTimeMinutes: end,
-                };
+                    const token = daysStr.slice(startIdx, endIdx).trim();
+                    if (token) {
+                        const idx = DAY_LABELS.indexOf(token);
+                        if (idx !== -1) {
+                            const meeting: UpcomingMeeting = {
+                                groupId: group.id,
+                                groupName: group.course,
+                                hostName: group.hostName,
+                                location: group.location,
+                                weekdayIndex: idx,
+                                weekdayLabel: FULL_DAY_NAMES[idx],
+                                startTimeMinutes: start,
+                                endTimeMinutes: end,
+                            };
 
-                if (!by[idx]) by[idx] = [];
-                by[idx].push(meeting);
-            });
+                            if (!by[idx]) by[idx] = [];
+                            by[idx].push(meeting);
+                        }
+                    }
+                    startIdx = endIdx + 1;
+                }
+            }
         });
 
         Object.keys(by).forEach((key) => {
